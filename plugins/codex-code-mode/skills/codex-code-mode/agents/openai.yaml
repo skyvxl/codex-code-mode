@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Code Mode"
+  short_description: "Batch reads and filter tool output"
+  default_prompt: "Use $codex-code-mode to compare files and list only differences."
