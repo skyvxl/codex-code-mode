@@ -25,30 +25,19 @@ Update the file list in [tools/package.py](../tools/package.py) when adding reso
 
 ## Share through GitHub
 
-1. Extract the marketplace archive or use the source directory. Keep the [marketplace index](../.agents/plugins/marketplace.json) and [plugin](../plugins/codex-code-mode) in place, including the hidden `.agents` and `.codex-plugin` directories. GitHub needs the extracted source tree.
-2. Choose a license and include it in the commit. The package leaves licensing and publisher identity to the owner. Add verified author details and the repository URL to the [manifest](../plugins/codex-code-mode/.codex-plugin/plugin.json) if desired.
-3. Create an empty GitHub repository named `codex-code-mode`. For a fresh checkout without Git history, run the commands below. Replace `OWNER` with the GitHub user or organization. If you already have a repository, keep its history, branch, and remote.
+The marketplace lives in [skyvxl/codex-code-mode](https://github.com/skyvxl/codex-code-mode). To start from a fresh checkout, clone the repository.
 
 ```sh
-git init -b main
-git add .agents .github .gitignore README.md docs plugins tests tools
-git add LICENSE
-git status --short
-git diff --cached --stat
+git clone https://github.com/skyvxl/codex-code-mode.git
+cd codex-code-mode
 ```
 
-Adjust the license filename if needed. Review the staged files before publishing.
+Keep the [marketplace index](../.agents/plugins/marketplace.json) and [plugin](../plugins/codex-code-mode) in place, including the hidden `.agents` and `.codex-plugin` directories. Review the [manifest](../plugins/codex-code-mode/.codex-plugin/plugin.json) and licensing terms before each release.
+
+Once CI passes, you can tag the tested version and push that tag. Users can install the plugin directly from GitHub.
 
 ```sh
-git commit -m "Add the Codex Code Mode plugin and marketplace"
-git remote add origin https://github.com/OWNER/codex-code-mode.git
-git push -u origin main
-```
-
-Once CI passes, you can tag the tested version and push that tag. Share these commands with users after replacing `OWNER`.
-
-```sh
-codex plugin marketplace add OWNER/codex-code-mode
+codex plugin marketplace add skyvxl/codex-code-mode
 codex plugin add codex-code-mode@code-mode-tools
 ```
 

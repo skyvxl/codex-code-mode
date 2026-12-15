@@ -8,14 +8,14 @@ The skill keeps simple tasks direct. For larger tasks, it can use Codex's JavaSc
 
 Use a local Codex client with the `codex plugin` command. The optional startup hook and file reader need Node.js 22.13 or later on `PATH`. No npm install is required.
 
-Extract the marketplace ZIP outside your project and keep the extracted directory there. Run these commands from the directory containing this README.
+Install directly from [skyvxl/codex-code-mode](https://github.com/skyvxl/codex-code-mode).
 
 ```sh
-codex plugin marketplace add .
+codex plugin marketplace add skyvxl/codex-code-mode
 codex plugin add codex-code-mode@code-mode-tools
 ```
 
-For a published repository, replace the first command with `codex plugin marketplace add OWNER/codex-code-mode`. Substitute the GitHub owner for `OWNER`. Clients with a local plugin picker can also select **Code Mode Tools**.
+For a local install, extract the marketplace ZIP outside your project. From the folder containing this README, run `codex plugin marketplace add .` in place of the first command. Keep the extracted folder in place. Clients with a local plugin picker can also select **Code Mode Tools**.
 
 Start a new session. Select the skill from the `$` menu or type `$codex-code-mode:codex-code-mode`. A standalone copy of the skill uses `$codex-code-mode`.
 
