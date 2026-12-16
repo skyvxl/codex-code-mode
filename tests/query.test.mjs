@@ -159,6 +159,78 @@ test('bounded multibyte output retains total counts and flags omissions', async 
   assert.equal(grouped.stats.omittedGroups + grouped.groups.length, 40);
 });
 
+test('larger byte budgets retain file summaries before adding excerpts', async (t) => {
+  const { write, run } = await setup(t);
+  const paths = Array.from({ length: 128 }, (_, i) => 'sample-' + i + '.log');
+  await Promise.all(
+    paths.map((path, i) =>
+      write(path, ('FAIL ' + i + ' ' + '\u2605'.repeat(90) + '\n').repeat(30)),
+    ),
+  );
+  let previous = [];
+  for (const maxBytes of [1024, 4096, 8192, 16384, 65536]) {
+    const request = { ...query, paths, maxBytes, limit: 20 };
+    const { files, stats } = run(request);
+    const indexes = files.map((file) => file.index);
+    assert.equal(stats.failed, 0);
+    assert.equal(stats.matches, 3840);
+    assert.equal(files.length + stats.omittedFiles, paths.length);
+    assert.deepEqual(indexes.slice(0, previous.length), previous);
+    assert.deepEqual(indexes, run({ ...request, limit: 0 }).files.map((file) => file.index));
+    if (maxBytes >= 8192) assert.equal(files.length, 128);
+    previous = indexes;
+  }
+});
+
+test('each file gets a first example before any file gets a second', async (t) => {
+  const { write, run } = await setup(t);
+  const paths = ['a.log', 'b.log', 'c.log', 'd.log'];
+  await Promise.all(paths.map((path) => write(path, ('FAIL ' + 'x'.repeat(80) + '\n').repeat(20))));
+  const { files } = run({ ...query, paths, maxBytes: 1024, limit: 20 });
+  assert.equal(files.length, 4);
+  const counts = files.map((file) => file.excerpts.length);
+  assert(Math.min(...counts) >= 1);
+  assert(Math.max(...counts) - Math.min(...counts) <= 1);
+  for (const { excerpts } of files) {
+    assert.deepEqual(
+      excerpts.map(([line]) => line),
+      Array.from(excerpts, (_, i) => i + 1),
+    );
+  }
+});
+
+test('grouped scans keep errors, group counts and file summaries under tight caps', async (t) => {
+  const { write, run } = await setup(t);
+  const paths = Array.from({ length: 40 }, (_, i) => 'report-' + i + '.log');
+  await Promise.all(
+    paths.map((path, i) => write(path, ('FAIL service=svc-' + i + '\n').repeat(10))),
+  );
+  paths.push('missing.log', '.env');
+  let last = [];
+  for (const maxBytes of [1024, 1110, 1520, 2048, 3072, 4096, 8192]) {
+    const { stats, files, groups } = run({
+      ...query,
+      paths,
+      groupBy: 'service',
+      maxBytes,
+      limit: 10,
+    });
+    assert.equal(stats.matches, 400);
+    assert.equal(stats.failed, 2);
+    assert.deepEqual(files.slice(0, 2), [
+      { index: 40, error: 'missing' },
+      { index: 41, error: 'denied' },
+    ]);
+    assert(groups.length > 0 && files.length > 2);
+    assert(groups.every(([, count]) => count === 10));
+    assert.equal(stats.omittedGroups, 40 - groups.length);
+    assert.equal(stats.omittedFiles, paths.length - files.length);
+    const indexes = files.map((file) => file.index);
+    assert.deepEqual(indexes.slice(0, last.length), last);
+    last = indexes;
+  }
+});
+
 test('traces have no names, search terms or content and never use a temp dir inside cwd', async (t) => {
   const { cwd, run, write, options } = await setup(t);
   const input = 'FAIL synthetic-value';

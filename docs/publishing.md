@@ -41,7 +41,7 @@ codex plugin marketplace add skyvxl/codex-code-mode
 codex plugin add codex-code-mode@code-mode-tools
 ```
 
-To pin a published tag, append its ref to the first command, for example `--ref v0.1.1`. Each user reviews the installed hook in `/hooks`. See [marketplace sources](https://developers.openai.com/plugins/build/plugins) and [hook trust](https://learn.chatgpt.com/docs/hooks). Organization policies may restrict access to third-party plugins.
+To pin a published tag, append its ref to the first command, for example `--ref v0.1.2`. Each user reviews the installed hook in `/hooks`. See [marketplace sources](https://developers.openai.com/plugins/build/plugins) and [hook trust](https://learn.chatgpt.com/docs/hooks). Organization policies may restrict access to third-party plugins.
 
 For a new release, bump the manifest version, repeat the checks, and publish the changes. Users can refresh the source with `codex plugin marketplace upgrade code-mode-tools` and check the installed version. If a client keeps the old copy, remove and reinstall just this plugin. Users who pinned a release must select the new tag.
 

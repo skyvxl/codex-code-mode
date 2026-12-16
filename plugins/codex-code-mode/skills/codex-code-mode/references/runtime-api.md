@@ -3,10 +3,10 @@
 Run Node.js 22.13+ from the approved project root. Resolve `scripts/query.mjs` relative to `SKILL.md`. Send one UTF-8 JSON object per line on stdin.
 
 ```sh
-node "/absolute/path/to/skills/codex-code-mode/scripts/query.mjs" <<'JSON'
-{"paths":["src/a.ts","src/b.ts"],"find":"retry","parallel":2,"limit":2}
-{"paths":["src/a.ts","src/b.ts","src/c.ts"],"find":"retry","parallel":2,"limit":2}
-JSON
+printf '%s\n' \
+  '{"paths":["src/a.ts","src/b.ts"],"find":"retry","parallel":2,"limit":2}' \
+  '{"paths":["src/a.ts","src/b.ts","src/c.ts"],"find":"retry","parallel":2,"limit":2}' |
+  node "/absolute/path/to/skills/codex-code-mode/scripts/query.mjs"
 ```
 
 In PowerShell 7, pipe single-quoted JSON lines to Node. Never interpolate untrusted input into a shell command. Keep paths and queries non-sensitive.
@@ -33,7 +33,7 @@ Use only public labels. The reader matches the first whitespace-delimited `key=v
 
 ## Interpret the response
 
-- `files[].index` is the zero-based input index. Errors appear first. Files without matches are absent. Each excerpt pairs a one-based line number with text around the first match, or with the label when grouping.
+- `files[].index` is the zero-based input index. Files without matches are absent. The byte budget covers errors first, then alternates group totals and file summaries. Remaining space goes to excerpts, one per file per round. Each excerpt pairs a one-based line number with text around the first match or the group label.
 - `groups` pairs labels with counts. `stats.matches` counts matching lines in successful inputs, even for `limit: 0`. Compare per-file counts with excerpt lengths to detect clipping.
 - Check `stats.failed`, `stats.omittedFiles`, and, when grouping, `stats.omittedGroups`. A successful exit can include file errors or partial output. Narrow the query if evidence is missing. Respect denials.
 - `processedBytes` includes decoded files withheld by the credential check. `returnedBytes` includes the final newline. `scanMs` covers the queue through the last scan. `peak` counts simultaneous scans.

@@ -101,11 +101,11 @@ async function tracePath() {
   return join(await mkdtemp(join(base, 'codex-code-mode-')), 'trace.json');
 }
 
-function render(stats, rows, { maxBytes, groupBy }, trace) {
+function render(stats, rows, { maxBytes, groupBy, limit }, trace) {
   const report = { stats, files: [], trace };
   stats.omittedFiles = rows.length;
-  stats.returnedBytes = 0;
-  let groups;
+  const matches = rows.filter((row) => !row.result.error);
+  let groups = [];
   if (groupBy) {
     const totals = new Map();
     for (const { result } of rows) {
@@ -118,7 +118,13 @@ function render(stats, rows, { maxBytes, groupBy }, trace) {
     stats.omittedGroups = groups.length;
   }
 
-  let remaining = maxBytes - size(report) - 6;
+  const reservedStats = {
+    ...stats,
+    scanMs: Number.MAX_SAFE_INTEGER,
+    cacheHits: stats.inputs,
+    returnedBytes: 65536,
+  };
+  let remaining = maxBytes - size({ ...report, stats: reservedStats }) - 1;
   function fit(list, item) {
     const cost = size(item) + Number(list.length > 0);
     if (cost > remaining) return false;
@@ -127,20 +133,29 @@ function render(stats, rows, { maxBytes, groupBy }, trace) {
     return true;
   }
   for (const row of rows) {
-    if (row.result.error && fit(report.files, { index: row.index, error: row.result.error })) {
-      stats.omittedFiles--;
+    if (!row.result.error) continue;
+    if (!fit(report.files, { index: row.index, error: row.result.error })) break;
+    stats.omittedFiles--;
+  }
+  const summaries = [];
+  if (report.files.length === stats.failed) {
+    for (let i = 0; i < Math.max(groups.length, matches.length); i++) {
+      if (i < groups.length) {
+        if (!fit(report.groups, groups[i])) break;
+        stats.omittedGroups--;
+      }
+      if (i < matches.length) {
+        const { index, result } = matches[i];
+        const item = { index, matches: result.matches, excerpts: [] };
+        if (!fit(report.files, item)) break;
+        stats.omittedFiles--;
+        summaries.push({ output: item.excerpts, available: result.excerpts });
+      }
     }
   }
-  for (const entry of groups ?? []) {
-    if (fit(report.groups, entry)) stats.omittedGroups--;
-  }
-  for (const { index, result } of rows) {
-    if (result.error) continue;
-    const item = { index, matches: result.matches, excerpts: [] };
-    if (!fit(report.files, item)) continue;
-    stats.omittedFiles--;
-    for (const excerpt of result.excerpts) {
-      if (!fit(item.excerpts, excerpt)) break;
+  for (let round = 0; round < limit && remaining > 0; round++) {
+    for (const { output, available } of summaries) {
+      if (output.length === round && round < available.length) fit(output, available[round]);
     }
   }
   let bytes;

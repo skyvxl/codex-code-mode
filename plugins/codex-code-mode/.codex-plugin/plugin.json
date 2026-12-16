@@ -1,6 +1,6 @@
 {
   "name": "codex-code-mode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Batch reads, compare MCP results, and measure output size.",
   "author": { "name": "skyvxl", "url": "https://github.com/skyvxl" },
   "repository": "https://github.com/skyvxl/codex-code-mode",
